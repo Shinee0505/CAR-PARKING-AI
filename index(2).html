@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAR PARKING AI</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#111e31;--line:#263b58;--muted:#91a4bd;--blue:#3b82f6;--green:#22c55e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#132844 0,#08111f 58%);color:#edf4ff;font:15px Arial,sans-serif}
+main{max-width:1320px;margin:auto;padding:30px 22px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(25px,4vw,38px);margin:0}.sub{color:var(--muted);margin-top:8px}.live{display:inline-flex;align-items:center;gap:8px;border:1px solid #24613f;background:#103321;color:#86efac;padding:9px 13px;border-radius:99px;font-weight:bold;font-size:12px}.dot{width:8px;height:8px;background:#22c55e;border-radius:50%;box-shadow:0 0 12px #22c55e}
+.cameras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:28px 0}.cam{background:linear-gradient(145deg,#14243a,#0d192b);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 16px 40px #0005}.camhead{display:flex;align-items:center;justify-content:space-between;padding:15px 17px}.camtitle{font-weight:800;letter-spacing:.5px}.tag{font-size:11px;font-weight:bold;padding:6px 9px;border-radius:7px;background:#123b2b;color:#86efac}.tag.exit{background:#3b2a13;color:#fcd34d}.screen{background:#030914;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}.screen img{width:100%;height:100%;object-fit:contain}.offline{color:#8fa1b8;text-align:center;padding:25px}.note{color:var(--muted);font-size:12px;padding:0 17px 14px}.section{font-size:20px;margin:30px 0 14px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.stat{background:#111e31;border:1px solid var(--line);border-radius:14px;padding:18px}.label{color:var(--muted);font-size:13px}.value{font-size:27px;font-weight:800;margin-top:8px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#111e31}table{border-collapse:collapse;width:100%;min-width:780px}th,td{text-align:left;padding:13px;border-bottom:1px solid #26364d}th{color:#9fc5ff;background:#172941;font-size:12px}td{font-size:13px}tr:last-child td{border:0}.muted{color:var(--muted)}footer{color:var(--muted);font-size:12px;margin-top:22px}
+@media(max-width:760px){main{padding:20px 13px}.cameras{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.value{font-size:23px}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>CAR PARKING AI</h1><div class="sub">Ухаалаг зогсоол · Камерын шууд дүрс ба бүртгэл</div></div><div class="live"><span class="dot"></span> SYSTEM DASHBOARD</div></header>
+<section class="cameras">
+ <article class="cam"><div class="camhead"><div class="camtitle">ENTRY · ОРОХ КАМЕР</div><span class="tag">LAPTOP</span></div><div class="screen"><img id="entryCam" alt="ENTRY live camera"><div class="offline" id="entryMsg">Камерын холболт хүлээж байна…</div></div><div class="note">Орох урсгал · Улсын дугаар танилт</div></article>
+ <article class="cam"><div class="camhead"><div class="camtitle">EXIT · ГАРАХ КАМЕР</div><span class="tag exit">IPHONE</span></div><div class="screen"><img id="exitCam" alt="EXIT live camera"><div class="offline" id="exitMsg">Камерын холболт хүлээж байна…</div></div><div class="note">Гарах урсгал · Төлбөрийн бүртгэл</div></article>
+</section>
+<h2 class="section">Зогсоолын мэдээлэл</h2><section class="stats">
+ <div class="stat"><div class="label">Нийт бүртгэл</div><div class="value" id="total">—</div></div>
+ <div class="stat"><div class="label">Одоо зогсоолд</div><div class="value" id="inside">—</div></div>
+ <div class="stat"><div class="label">Нийт төлбөр</div><div class="value" id="fees">—</div></div>
+</section>
+<h2 class="section">Машины бүртгэл</h2><div class="tablewrap"><table><thead><tr><th>УЛСЫН ДУГААР</th><th>ОРСОН</th><th>ГАРСАН</th><th>МИНУТ</th><th>ТӨЛБӨР</th><th>ТӨЛӨВ</th></tr></thead><tbody id="records"><tr><td colspan="6" class="muted">Мэдээлэл татаж байна…</td></tr></tbody></table></div>
+<footer>Камер болон AI танилт таны компьютерт ажиллана. Google Sheets-ийн синк Python системээр үргэлжилнэ.</footer>
+</main>
+<script>
+// Cloudflare Tunnel-ийн HTTPS хаягийг энд тавина. Жишээ: https://xxxx.trycloudflare.com
+const API_BASE = "https://fields-integer-instructor-secondary.trycloudflare.com";
+const $ = id => document.getElementById(id);
+function setCamera(id,msg,path){const img=$(id);img.src=API_BASE+path;img.onload=()=>$(msg).style.display='none';img.onerror=()=>{$(msg).style.display='block';$(msg).textContent='Серверт холбогдож чадсангүй';};}
+setCamera('entryCam','entryMsg','/api/camera/entry.mjpg');setCamera('exitCam','exitMsg','/api/camera/exit.mjpg');
+const fmt=n=>Number(n||0).toLocaleString('mn-MN');
+async function loadParking(){try{const res=await fetch(API_BASE+'/api/parking',{cache:'no-store'});if(!res.ok)throw Error('API');const data=await res.json();const rows=data.records||[];const inside=rows.filter(r=>r.Entry_Time&&!r.Exit_Time);const fees=rows.reduce((s,r)=>s+Number(r.Parking_Fee||0),0);$('total').textContent=fmt(rows.length);$('inside').textContent=fmt(inside.length);$('fees').textContent=fmt(fees)+' ₮';$('records').innerHTML=rows.slice().reverse().map(r=>`<tr><td><b>${esc(r.Plate)}</b></td><td>${esc((r.Entry_Date||'')+' '+(r.Entry_Time||''))}</td><td>${esc((r.Exit_Date||'')+' '+(r.Exit_Time||''))}</td><td>${esc(r.Parking_Minutes||'—')}</td><td>${r.Parking_Fee?fmt(r.Parking_Fee)+' ₮':'—'}</td><td>${esc(r.Status||'')}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Одоогоор бүртгэл алга.</td></tr>';}catch(e){$('records').innerHTML='<tr><td colspan="6" class="muted">Сервертэй холбогдож чадсангүй.</td></tr>';}}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+loadParking();setInterval(loadParking,5000);
+</script></body></html>
